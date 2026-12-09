@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "5268705705e799e4d205fb96e1874c86",
+    "content-hash": "0cddc5188cb444c32ca82cc1a4a1a09c",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -9646,45 +9646,6 @@
             "published-time": "2025-03-19T14:50:06+00:00"
         },
         {
-            "name": "joetannenbaum/chewie",
-            "version": "dev-main",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/joetannenbaum/chewie.git",
-                "reference": "e2ca9635b422c1e221c7dd091551780f953dc4fc"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/joetannenbaum/chewie/zipball/e2ca9635b422c1e221c7dd091551780f953dc4fc",
-                "reference": "e2ca9635b422c1e221c7dd091551780f953dc4fc",
-                "shasum": ""
-            },
-            "require": {
-                "laravel/prompts": "0.x"
-            },
-            "require-dev": {
-                "pestphp/pest": "^2.33",
-                "tightenco/duster": "^2.7"
-            },
-            "default-branch": true,
-            "type": "library",
-            "autoload": {
-                "files": [
-                    "src/helpers.php"
-                ],
-                "psr-4": {
-                    "Chewie\\": "src/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "support": {
-                "issues": "https://github.com/joetannenbaum/chewie/issues",
-                "source": "https://github.com/joetannenbaum/chewie/tree/main"
-            },
-            "time": "2025-02-05T14:23:58+00:00",
-            "published-time": "2025-09-05T15:41:27+00:00"
-        },
-        {
             "name": "laravel/agent-detector",
             "version": "v2.0.5",
             "source": {
@@ -12881,18 +12842,9 @@
             "published-time": "2025-12-08T11:19:39+00:00"
         }
     ],
-    "aliases": [
-        {
-            "package": "joetannenbaum/chewie",
-            "version": "dev-main",
-            "alias": "0.1.8",
-            "alias_normalized": "0.1.8.0"
-        }
-    ],
+    "aliases": [],
     "minimum-stability": "stable",
-    "stability-flags": {
-        "joetannenbaum/chewie": 20
-    },
+    "stability-flags": {},
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {
