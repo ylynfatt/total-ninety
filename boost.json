@@ -3,13 +3,22 @@
         "claude_code",
         "opencode"
     ],
+    "cloud": true,
     "guidelines": true,
     "herd_mcp": false,
     "mcp": true,
     "nightwatch_mcp": false,
     "sail": false,
     "skills": [
-        "pest-testing",
+        "infer-conventions",
+        "deploying-to-cloud",
+        "fortify-development",
+        "laravel-best-practices",
+        "testing-best-practices",
+        "wayfinder-development",
+        "inertia-vue-development",
+        "echo-vue-development",
+        "echo-development",
         "tailwindcss-development"
     ]
 }
