@@ -178,3 +178,45 @@ describe('grand final reset', function () {
         expect($decider->away_team_id)->toBeNull();
     });
 });
+
+it('renders the stage as three labelled bracket sections', function () {
+    $stage = doubleEliminationStage();
+    $season = $stage->season;
+    $league = $season->league;
+
+    $this->actingAs($league->owner)
+        ->get(route('stages.show', [$league, $season, $stage]))
+        ->assertSuccessful()
+        ->assertInertia(fn ($page) => $page
+            ->has('bracket', 3)
+            ->where('bracket.0.bracket', 'winners')
+            ->where('bracket.0.label', 'Winners Bracket')
+            ->has('bracket.0.rounds', 3)
+            ->where('bracket.0.rounds.0.label', 'Winners Round 1')
+            ->where('bracket.0.rounds.2.label', 'Winners Final')
+            ->where('bracket.1.bracket', 'losers')
+            ->where('bracket.1.label', 'Losers Bracket')
+            ->has('bracket.1.rounds', 4)
+            ->where('bracket.1.rounds.0.label', 'Losers Round 1')
+            ->where('bracket.1.rounds.3.label', 'Losers Final')
+            ->where('bracket.2.bracket', 'grand_final')
+            ->where('bracket.2.rounds.0.label', 'Grand Final')
+            ->etc()
+        );
+});
+
+it('labels the reset decider in the grand final section', function () {
+    $stage = doubleEliminationStage(8, ['grand_final_reset' => true]);
+    $season = $stage->season;
+    $league = $season->league;
+
+    $this->actingAs($league->owner)
+        ->get(route('stages.show', [$league, $season, $stage]))
+        ->assertSuccessful()
+        ->assertInertia(fn ($page) => $page
+            ->has('bracket.2.rounds', 2)
+            ->where('bracket.2.rounds.0.label', 'Grand Final')
+            ->where('bracket.2.rounds.1.label', 'Grand Final (Reset)')
+            ->etc()
+        );
+});

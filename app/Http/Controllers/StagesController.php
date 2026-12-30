@@ -8,6 +8,7 @@ use App\Domain\Formats\EntrantSlot;
 use App\Domain\Formats\FormatRegistry;
 use App\Domain\Standings\BestPlacedCalculator;
 use App\Domain\Standings\StandingsRegistry;
+use App\Enums\BracketType;
 use App\Enums\GameStatus;
 use App\Enums\StageFormat;
 use App\Http\Requests\StoreStageRequest;
@@ -18,6 +19,7 @@ use App\Models\Season;
 use App\Models\Stage;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -229,36 +231,71 @@ class StagesController extends Controller
     }
 
     /**
-     * Shape the knockout games into ordered rounds for the bracket view. Each
-     * round carries a human label (Final / Semifinals / …) derived from its
-     * slot count and its games sorted by bracket_position.
+     * Shape the knockout games into bracket sections for the bracket view.
      *
-     * @return null|array<int, array{round: int, label: string, games: array<int, array<string, mixed>>}>
+     * A single-elimination stage has one unlabelled section, so it renders
+     * exactly as it always has. Double elimination splits into the winners,
+     * losers and grand-final sections its games are tagged with, each
+     * numbering its own rounds.
+     *
+     * @return null|array<int, array{bracket: string|null, label: string|null, rounds: array<int, array{round: int, label: string, games: array<int, array<string, mixed>>}>}>
      */
     private function buildBracket(Stage $stage): ?array
     {
-        $byRound = $stage->games
-            ->whereNotNull('round')
-            ->sortBy([['round', 'asc'], ['bracket_position', 'asc']])
-            ->groupBy('round');
+        $games = $stage->games->whereNotNull('round');
 
-        if ($byRound->isEmpty()) {
+        if ($games->isEmpty()) {
             return null;
         }
 
         $entrants = $this->entrantSlots($stage);
 
+        return $games
+            ->groupBy(fn (Game $game): string => $game->bracket?->value ?? '')
+            ->sortBy(fn (Collection $games, string $bracket): int => match ($bracket) {
+                BracketType::Losers->value => 1,
+                BracketType::GrandFinal->value => 2,
+                default => 0,
+            })
+            ->map(function (Collection $sectionGames, string $bracket) use ($entrants): array {
+                $type = $bracket === '' ? null : BracketType::from($bracket);
+
+                return [
+                    'bracket' => $type?->value,
+                    'label' => $type?->label(),
+                    'rounds' => $this->bracketRounds($sectionGames, $entrants, $type),
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
+    /**
+     * One section's games, grouped into ordered rounds.
+     *
+     * @param  Collection<int, Game>  $games
+     * @param  array<int, EntrantSlot>  $entrants
+     * @return array<int, array{round: int, label: string, games: array<int, array<string, mixed>>}>
+     */
+    private function bracketRounds(Collection $games, array $entrants, ?BracketType $bracket): array
+    {
+        $byRound = $games
+            ->sortBy([['round', 'asc'], ['bracket_position', 'asc']])
+            ->groupBy('round');
+
+        $lastRound = (int) $byRound->keys()->max();
+
         return $byRound
-            ->map(fn ($games, $round) => [
+            ->map(fn (Collection $roundGames, $round) => [
                 'round' => (int) $round,
-                'label' => $this->roundLabel($games->count()),
-                'games' => $games->values()->map(fn ($game) => [
+                'label' => $this->bracketRoundLabel($bracket, (int) $round, $lastRound, $roundGames->count()),
+                'games' => $roundGames->values()->map(fn (Game $game) => [
                     'id' => $game->id,
                     'bracket_position' => $game->bracket_position,
                     'home_team' => $game->homeTeam?->only(['id', 'name', 'acronym']),
                     'away_team' => $game->awayTeam?->only(['id', 'name', 'acronym']),
-                    'home_placeholder' => $this->slotPlaceholder($entrants, (int) $round, $game, 'home'),
-                    'away_placeholder' => $this->slotPlaceholder($entrants, (int) $round, $game, 'away'),
+                    'home_placeholder' => $this->slotPlaceholder($entrants, (int) $round, $game, 'home', $bracket),
+                    'away_placeholder' => $this->slotPlaceholder($entrants, (int) $round, $game, 'away', $bracket),
                     'home_team_score' => $game->result?->home_team_score,
                     'away_team_score' => $game->result?->away_team_score,
                     'status' => $game->status->value,
@@ -267,6 +304,22 @@ class StagesController extends Controller
             ])
             ->values()
             ->all();
+    }
+
+    /**
+     * Round headings. A single bracket names its rounds by how many games are
+     * left (Final / Semifinals / …). In a multi-bracket knockout that would
+     * misname things — a losers round of two games is not a semifinal — so
+     * each bracket numbers its own rounds instead.
+     */
+    private function bracketRoundLabel(?BracketType $bracket, int $round, int $lastRound, int $gameCount): string
+    {
+        return match ($bracket) {
+            null => $this->roundLabel($gameCount),
+            BracketType::Winners => $round === $lastRound ? 'Winners Final' : "Winners Round {$round}",
+            BracketType::Losers => $round === $lastRound ? 'Losers Final' : "Losers Round {$round}",
+            BracketType::GrandFinal => $round === 1 ? 'Grand Final' : 'Grand Final (Reset)',
+        };
     }
 
     /**
@@ -291,9 +344,9 @@ class StagesController extends Controller
      *
      * @param  array<int, EntrantSlot>  $entrants
      */
-    private function slotPlaceholder(array $entrants, int $round, Game $game, string $side): ?string
+    private function slotPlaceholder(array $entrants, int $round, Game $game, string $side, ?BracketType $bracket = null): ?string
     {
-        if ($round !== 1 || $entrants === []) {
+        if ($round !== 1 || $entrants === [] || ($bracket !== null && $bracket !== BracketType::Winners)) {
             return null;
         }
 

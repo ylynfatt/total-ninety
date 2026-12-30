@@ -132,12 +132,12 @@ describe('Entrant-driven fixture generation and bracket placeholders', function 
         $this->get("/leagues/{$league->slug}/seasons/{$season->id}/stages/{$knockout->id}")
             ->assertSuccessful()
             ->assertInertia(fn ($page) => $page
-                ->where('bracket.0.games.0.home_placeholder', 'Winner Group A')
-                ->where('bracket.0.games.0.away_placeholder', 'Runner-up Group B')
-                ->where('bracket.0.games.1.home_placeholder', 'Winner Group B')
-                ->where('bracket.0.games.1.away_placeholder', 'Runner-up Group A')
-                ->where('bracket.1.games.0.home_placeholder', null)
-                ->where('bracket.1.games.0.away_placeholder', null)
+                ->where('bracket.0.rounds.0.games.0.home_placeholder', 'Winner Group A')
+                ->where('bracket.0.rounds.0.games.0.away_placeholder', 'Runner-up Group B')
+                ->where('bracket.0.rounds.0.games.1.home_placeholder', 'Winner Group B')
+                ->where('bracket.0.rounds.0.games.1.away_placeholder', 'Runner-up Group A')
+                ->where('bracket.0.rounds.1.games.0.home_placeholder', null)
+                ->where('bracket.0.rounds.1.games.0.away_placeholder', null)
             );
     });
 });
