@@ -1,6 +1,8 @@
 <?php
 
 use App\Domain\Formats\ConferenceGenerator;
+use App\Domain\Formats\DoubleEliminationGenerator;
+use App\Domain\Formats\FixtureGenerator;
 use App\Domain\Formats\FormatRegistry;
 use App\Domain\Formats\GroupStageGenerator;
 use App\Domain\Formats\RoundRobinDoubleGenerator;
@@ -44,21 +46,17 @@ describe('FormatRegistry', function () {
             ->toBeInstanceOf(ConferenceGenerator::class);
     });
 
-    it('throws DomainException only for DoubleElimination (not yet implemented)', function () {
+    it('resolves a DoubleEliminationGenerator for DoubleElimination', function () {
         $registry = app(FormatRegistry::class);
 
-        expect(fn () => $registry->for(StageFormat::DoubleElimination))
-            ->toThrow(DomainException::class);
+        expect($registry->for(StageFormat::DoubleElimination))
+            ->toBeInstanceOf(DoubleEliminationGenerator::class);
     });
 
-    it('reports supports() correctly for every format', function () {
+    it('resolves a generator for every declared format', function (StageFormat $format) {
         $registry = app(FormatRegistry::class);
 
-        expect($registry->supports(StageFormat::RoundRobinSingle))->toBeTrue();
-        expect($registry->supports(StageFormat::RoundRobinDouble))->toBeTrue();
-        expect($registry->supports(StageFormat::GroupStage))->toBeTrue();
-        expect($registry->supports(StageFormat::SingleElimination))->toBeTrue();
-        expect($registry->supports(StageFormat::Conference))->toBeTrue();
-        expect($registry->supports(StageFormat::DoubleElimination))->toBeFalse();
-    });
+        expect($registry->supports($format))->toBeTrue();
+        expect($registry->for($format))->toBeInstanceOf(FixtureGenerator::class);
+    })->with(StageFormat::cases());
 });

@@ -12,12 +12,11 @@ use Illuminate\Contracts\Container\Container;
  * dependencies (like RoundRobinDoubleGenerator depending on
  * RoundRobinSingleGenerator) are autowired.
  *
- * Phase 3b only ships generators for the two round-robin formats.
- * The remaining four formats (group stage, single/double elimination,
- * conference) get registered when Phase 3c lands; until then, calling
- * for() with one of those formats throws DomainException so callers
- * fail fast with a clear message instead of silently producing zero
- * fixtures.
+ * Every StageFormat has a generator registered here. supports() and
+ * supportedFormats() read straight off that map, so the stage form only
+ * ever offers formats that can actually produce fixtures, and for() throws
+ * DomainException on an unregistered format rather than silently producing
+ * zero fixtures.
  */
 class FormatRegistry
 {
@@ -35,6 +34,7 @@ class FormatRegistry
             StageFormat::RoundRobinDouble->value => RoundRobinDoubleGenerator::class,
             StageFormat::GroupStage->value => GroupStageGenerator::class,
             StageFormat::SingleElimination->value => SingleEliminationGenerator::class,
+            StageFormat::DoubleElimination->value => DoubleEliminationGenerator::class,
             StageFormat::Conference->value => ConferenceGenerator::class,
         ];
     }

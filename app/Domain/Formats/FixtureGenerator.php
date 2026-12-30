@@ -2,6 +2,7 @@
 
 namespace App\Domain\Formats;
 
+use App\Enums\BracketType;
 use App\Models\Stage;
 use Illuminate\Support\Collection;
 
@@ -16,13 +17,15 @@ use Illuminate\Support\Collection;
  * Pair shape: each entry is an associative array with home_team_id and
  * away_team_id (both nullable — knockout placeholder slots are TBD until a
  * winner advances), a nullable group_id (set only for grouped formats like
- * GroupStage and Conference), and optional bracket coordinates round and
- * bracket_position (set only by knockout formats).
+ * GroupStage and Conference), and optional bracket coordinates round,
+ * bracket_position and bracket (set only by knockout formats — bracket
+ * itself only by the multi-bracket ones, so single elimination leaves it
+ * null).
  */
 interface FixtureGenerator
 {
     /**
-     * @return Collection<int, array{home_team_id: int|null, away_team_id: int|null, group_id?: int|null, round?: int|null, bracket_position?: int|null}>
+     * @return Collection<int, array{home_team_id: int|null, away_team_id: int|null, group_id?: int|null, round?: int|null, bracket_position?: int|null, bracket?: BracketType|null}>
      */
     public function generate(Stage $stage): Collection;
 }
