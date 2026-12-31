@@ -88,6 +88,80 @@ class DoubleEliminationRouter
     }
 
     /**
+     * The two slots that feed a game, as coordinates plus which side of the
+     * source game arrives ('winner' or 'loser'). The inverse of winnerSlot and
+     * loserSlot, used to name a slot before it has a team in it.
+     *
+     * A side is null when nothing upstream feeds it: the winners bracket's
+     * opening round is filled by the stage's entrants, not by another game.
+     *
+     * @return array{home: null|array{bracket: BracketType, round: int, position: int, outcome: string}, away: null|array{bracket: BracketType, round: int, position: int, outcome: string}}
+     */
+    public function sourcesFor(int $capacity, BracketType $bracket, int $round, int $position): array
+    {
+        return match ($bracket) {
+            BracketType::Winners => $round === 1
+                ? ['home' => null, 'away' => null]
+                : [
+                    'home' => self::source(BracketType::Winners, $round - 1, 2 * $position, 'winner'),
+                    'away' => self::source(BracketType::Winners, $round - 1, 2 * $position + 1, 'winner'),
+                ],
+
+            BracketType::Losers => $this->losersSources($capacity, $round, $position),
+
+            BracketType::GrandFinal => [
+                'home' => self::source(BracketType::Winners, self::winnersRounds($capacity), 0, 'winner'),
+                'away' => self::source(BracketType::Losers, self::losersRounds($capacity), 0, 'winner'),
+            ],
+        };
+    }
+
+    /**
+     * Mirrors losersSources' three cases back onto the rounds that feed them:
+     * the opening round takes two winners-bracket casualties, a major (even)
+     * round takes the previous round's survivor plus one dropper, and a minor
+     * (odd) round pairs two survivors.
+     *
+     * @return array{home: null|array{bracket: BracketType, round: int, position: int, outcome: string}, away: null|array{bracket: BracketType, round: int, position: int, outcome: string}}
+     */
+    private function losersSources(int $capacity, int $round, int $position): array
+    {
+        if ($round === 1) {
+            return [
+                'home' => self::source(BracketType::Winners, 1, 2 * $position, 'loser'),
+                'away' => self::source(BracketType::Winners, 1, 2 * $position + 1, 'loser'),
+            ];
+        }
+
+        if ($round % 2 === 1) {
+            return [
+                'home' => self::source(BracketType::Losers, $round - 1, 2 * $position, 'winner'),
+                'away' => self::source(BracketType::Losers, $round - 1, 2 * $position + 1, 'winner'),
+            ];
+        }
+
+        // Undo the drop-in reversal to find which winners-bracket game the
+        // away side falls out of.
+        return [
+            'home' => self::source(BracketType::Losers, $round - 1, $position, 'winner'),
+            'away' => self::source(
+                BracketType::Winners,
+                intdiv($round, 2) + 1,
+                self::losersRoundSize($capacity, $round) - 1 - $position,
+                'loser',
+            ),
+        ];
+    }
+
+    /**
+     * How many games a winners round holds: the bracket halves every round.
+     */
+    public static function winnersRoundSize(int $capacity, int $round): int
+    {
+        return intdiv($capacity, 2 ** $round);
+    }
+
+    /**
      * Number of rounds in the winners bracket: k, where capacity is 2^k.
      */
     public static function winnersRounds(int $capacity): int
@@ -128,5 +202,13 @@ class DoubleEliminationRouter
     private static function slot(BracketType $bracket, int $round, int $position, string $slot): array
     {
         return ['bracket' => $bracket, 'round' => $round, 'position' => $position, 'slot' => $slot];
+    }
+
+    /**
+     * @return array{bracket: BracketType, round: int, position: int, outcome: string}
+     */
+    private static function source(BracketType $bracket, int $round, int $position, string $outcome): array
+    {
+        return ['bracket' => $bracket, 'round' => $round, 'position' => $position, 'outcome' => $outcome];
     }
 }

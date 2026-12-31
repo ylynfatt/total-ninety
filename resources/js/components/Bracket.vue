@@ -69,7 +69,11 @@ defineProps<{
                                     class="flex items-center justify-between gap-2 border-b px-3 py-1.5 text-sm"
                                     :class="game.winner === 'home' ? 'font-semibold' : 'text-muted-foreground'"
                                 >
-                                    <span class="truncate" :class="{ 'italic opacity-70': !game.home_team && game.home_placeholder }">
+                                    <span
+                                        class="truncate"
+                                        :class="{ 'italic opacity-70': !game.home_team && game.home_placeholder }"
+                                        :title="game.home_team?.name ?? game.home_placeholder ?? undefined"
+                                    >
                                         {{ game.home_team?.name ?? game.home_placeholder ?? 'TBD' }}
                                     </span>
                                     <span class="tabular-nums">{{ game.home_team_score ?? '–' }}</span>
@@ -78,7 +82,11 @@ defineProps<{
                                     class="flex items-center justify-between gap-2 px-3 py-1.5 text-sm"
                                     :class="game.winner === 'away' ? 'font-semibold' : 'text-muted-foreground'"
                                 >
-                                    <span class="truncate" :class="{ 'italic opacity-70': !game.away_team && game.away_placeholder }">
+                                    <span
+                                        class="truncate"
+                                        :class="{ 'italic opacity-70': !game.away_team && game.away_placeholder }"
+                                        :title="game.away_team?.name ?? game.away_placeholder ?? undefined"
+                                    >
                                         {{ game.away_team?.name ?? game.away_placeholder ?? 'TBD' }}
                                     </span>
                                     <span class="tabular-nums">{{ game.away_team_score ?? '–' }}</span>

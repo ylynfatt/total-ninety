@@ -220,3 +220,64 @@ it('labels the reset decider in the grand final section', function () {
             ->etc()
         );
 });
+
+it('names every unfilled slot after the game that feeds it', function () {
+    $stage = doubleEliminationStage();
+    $season = $stage->season;
+    $league = $season->league;
+
+    $this->actingAs($league->owner)
+        ->get(route('stages.show', [$league, $season, $stage]))
+        ->assertSuccessful()
+        ->assertInertia(fn ($page) => $page
+            // Winners round 1 holds real teams, so it needs no label.
+            ->where('bracket.0.rounds.0.games.0.home_placeholder', null)
+            ->where('bracket.0.rounds.1.games.0.home_placeholder', 'Winner of Winners Round 1 Match 1')
+            ->where('bracket.0.rounds.2.games.0.away_placeholder', 'Winner of Winners Round 2 Match 2')
+            // The losers bracket is the reason this exists: its feeds come
+            // from another section and can't be read off the layout.
+            ->where('bracket.1.rounds.0.games.0.home_placeholder', 'Loser of Winners Round 1 Match 1')
+            ->where('bracket.1.rounds.0.games.1.away_placeholder', 'Loser of Winners Round 1 Match 4')
+            ->where('bracket.1.rounds.3.games.0.away_placeholder', 'Loser of Winners Final')
+            ->where('bracket.2.rounds.0.games.0.home_placeholder', 'Winner of Winners Final')
+            ->where('bracket.2.rounds.0.games.0.away_placeholder', 'Winner of Losers Final')
+            ->etc()
+        );
+});
+
+it('shows the reversed drop-in order in the losers round labels', function () {
+    $stage = doubleEliminationStage();
+    $season = $stage->season;
+    $league = $season->league;
+
+    // Losers game 1 is fed by winners games 1 and 2, so the dropper it meets
+    // must come from winners game 2 of the next round, never game 1 — the
+    // label is where that reversal becomes visible to an organiser.
+    $this->actingAs($league->owner)
+        ->get(route('stages.show', [$league, $season, $stage]))
+        ->assertSuccessful()
+        ->assertInertia(fn ($page) => $page
+            ->where('bracket.1.rounds.1.games.0.away_placeholder', 'Loser of Winners Round 2 Match 2')
+            ->where('bracket.1.rounds.1.games.1.away_placeholder', 'Loser of Winners Round 2 Match 1')
+            ->etc()
+        );
+});
+
+it('drops the placeholder once a real team lands in the slot', function () {
+    $stage = doubleEliminationStage();
+    $season = $stage->season;
+    $league = $season->league;
+
+    decideRound($stage, BracketType::Winners, 1);
+
+    $this->actingAs($league->owner)
+        ->get(route('stages.show', [$league, $season, $stage]))
+        ->assertSuccessful()
+        ->assertInertia(fn ($page) => $page
+            ->where('bracket.1.rounds.0.games.0.home_placeholder', null)
+            ->where('bracket.1.rounds.0.games.0.away_placeholder', null)
+            // Still unreachable, so still labelled.
+            ->where('bracket.1.rounds.2.games.0.home_placeholder', 'Winner of Losers Round 2 Match 1')
+            ->etc()
+        );
+});

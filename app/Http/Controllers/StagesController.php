@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\GenerateFixtures;
 use App\Actions\SeedStageFromGroups;
+use App\Domain\Formats\DoubleEliminationRouter;
 use App\Domain\Formats\EntrantSlot;
 use App\Domain\Formats\FormatRegistry;
 use App\Domain\Standings\BestPlacedCalculator;
@@ -249,6 +250,9 @@ class StagesController extends Controller
         }
 
         $entrants = $this->entrantSlots($stage);
+        $capacity = 2 * $games
+            ->filter(fn (Game $game): bool => $game->bracket === BracketType::Winners && $game->round === 1)
+            ->count();
 
         return $games
             ->groupBy(fn (Game $game): string => $game->bracket?->value ?? '')
@@ -257,13 +261,13 @@ class StagesController extends Controller
                 BracketType::GrandFinal->value => 2,
                 default => 0,
             })
-            ->map(function (Collection $sectionGames, string $bracket) use ($entrants): array {
+            ->map(function (Collection $sectionGames, string $bracket) use ($entrants, $capacity): array {
                 $type = $bracket === '' ? null : BracketType::from($bracket);
 
                 return [
                     'bracket' => $type?->value,
                     'label' => $type?->label(),
-                    'rounds' => $this->bracketRounds($sectionGames, $entrants, $type),
+                    'rounds' => $this->bracketRounds($sectionGames, $entrants, $type, $capacity),
                 ];
             })
             ->values()
@@ -277,7 +281,7 @@ class StagesController extends Controller
      * @param  array<int, EntrantSlot>  $entrants
      * @return array<int, array{round: int, label: string, games: array<int, array<string, mixed>>}>
      */
-    private function bracketRounds(Collection $games, array $entrants, ?BracketType $bracket): array
+    private function bracketRounds(Collection $games, array $entrants, ?BracketType $bracket, int $capacity): array
     {
         $byRound = $games
             ->sortBy([['round', 'asc'], ['bracket_position', 'asc']])
@@ -294,8 +298,8 @@ class StagesController extends Controller
                     'bracket_position' => $game->bracket_position,
                     'home_team' => $game->homeTeam?->only(['id', 'name', 'acronym']),
                     'away_team' => $game->awayTeam?->only(['id', 'name', 'acronym']),
-                    'home_placeholder' => $this->slotPlaceholder($entrants, (int) $round, $game, 'home', $bracket),
-                    'away_placeholder' => $this->slotPlaceholder($entrants, (int) $round, $game, 'away', $bracket),
+                    'home_placeholder' => $this->placeholderFor($game, 'home', $bracket, $entrants, $capacity),
+                    'away_placeholder' => $this->placeholderFor($game, 'away', $bracket, $entrants, $capacity),
                     'home_team_score' => $game->result?->home_team_score,
                     'away_team_score' => $game->result?->away_team_score,
                     'status' => $game->status->value,
@@ -314,8 +318,17 @@ class StagesController extends Controller
      */
     private function bracketRoundLabel(?BracketType $bracket, int $round, int $lastRound, int $gameCount): string
     {
+        return $bracket === null
+            ? $this->roundLabel($gameCount)
+            : $this->multiBracketRoundLabel($bracket, $round, $lastRound);
+    }
+
+    /**
+     * One round's name within its own bracket.
+     */
+    private function multiBracketRoundLabel(BracketType $bracket, int $round, int $lastRound): string
+    {
         return match ($bracket) {
-            null => $this->roundLabel($gameCount),
             BracketType::Winners => $round === $lastRound ? 'Winners Final' : "Winners Round {$round}",
             BracketType::Losers => $round === $lastRound ? 'Losers Final' : "Losers Round {$round}",
             BracketType::GrandFinal => $round === 1 ? 'Grand Final' : 'Grand Final (Reset)',
@@ -338,25 +351,84 @@ class StagesController extends Controller
     }
 
     /**
-     * Descriptor label for an unfilled round-1 slot ("Winner Group A"),
-     * null once a real team occupies it or for rounds the descriptors
-     * don't cover.
+     * What to show in a slot that has no team in it yet, or null once a real
+     * team occupies it.
+     *
+     * Two sources, in order. A slot teams *enter* the bracket through carries
+     * its entrant descriptor ("Winner Group A"). Any other slot in a
+     * multi-bracket knockout is named after the game that feeds it ("Loser of
+     * Winners Round 1 Match 2"), which is the only way to read a losers
+     * bracket before it fills — its feeds come from another section entirely
+     * and cannot be seen in the layout.
+     *
+     * Single-elimination stages keep showing a plain TBD past round 1: their
+     * tree sits adjacent on screen, so each slot's source is already visible.
      *
      * @param  array<int, EntrantSlot>  $entrants
      */
-    private function slotPlaceholder(array $entrants, int $round, Game $game, string $side, ?BracketType $bracket = null): ?string
+    private function placeholderFor(Game $game, string $side, ?BracketType $bracket, array $entrants, int $capacity): ?string
     {
-        if ($round !== 1 || $entrants === [] || ($bracket !== null && $bracket !== BracketType::Winners)) {
+        if (($side === 'home' ? $game->home_team_id : $game->away_team_id) !== null) {
             return null;
         }
 
-        if (($side === 'home' ? $game->home_team_id : $game->away_team_id) !== null) {
+        $descriptor = $this->entrantPlaceholder($entrants, (int) $game->round, $game, $side, $bracket);
+
+        if ($descriptor !== null || $bracket === null || $capacity < 4) {
+            return $descriptor;
+        }
+
+        $source = app(DoubleEliminationRouter::class)
+            ->sourcesFor($capacity, $bracket, (int) $game->round, (int) $game->bracket_position)[$side];
+
+        return $source === null ? null : $this->sourceLabel($source, $capacity);
+    }
+
+    /**
+     * Descriptor label for an unfilled slot teams enter the bracket through
+     * ("Winner Group A"), null for rounds the descriptors don't cover.
+     *
+     * @param  array<int, EntrantSlot>  $entrants
+     */
+    private function entrantPlaceholder(array $entrants, int $round, Game $game, string $side, ?BracketType $bracket): ?string
+    {
+        if ($round !== 1 || $entrants === [] || ($bracket !== null && $bracket !== BracketType::Winners)) {
             return null;
         }
 
         $slot = $entrants[2 * $game->bracket_position + ($side === 'home' ? 0 : 1)] ?? null;
 
         return $slot?->label();
+    }
+
+    /**
+     * Name a slot after the game that feeds it. The match number is dropped
+     * when the source round holds a single game, so a bracket's closing rounds
+     * read "Loser of Winners Final" rather than "… Final Match 1".
+     *
+     * @param  array{bracket: BracketType, round: int, position: int, outcome: string}  $source
+     */
+    private function sourceLabel(array $source, int $capacity): string
+    {
+        $isWinners = $source['bracket'] === BracketType::Winners;
+
+        $label = $this->multiBracketRoundLabel(
+            $source['bracket'],
+            $source['round'],
+            $isWinners
+                ? DoubleEliminationRouter::winnersRounds($capacity)
+                : DoubleEliminationRouter::losersRounds($capacity),
+        );
+
+        $size = $isWinners
+            ? DoubleEliminationRouter::winnersRoundSize($capacity, $source['round'])
+            : DoubleEliminationRouter::losersRoundSize($capacity, $source['round']);
+
+        $outcome = $source['outcome'] === 'winner' ? 'Winner' : 'Loser';
+
+        return $size > 1
+            ? "{$outcome} of {$label} Match ".($source['position'] + 1)
+            : "{$outcome} of {$label}";
     }
 
     /**
