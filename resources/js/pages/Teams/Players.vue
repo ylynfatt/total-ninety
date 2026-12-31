@@ -2,6 +2,7 @@
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import Breadcrumbs from '@/components/Breadcrumbs.vue';
+import TeamBadge from '@/components/TeamBadge.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -15,6 +16,8 @@ interface TeamSummary {
     id: number;
     name: string;
     acronym: string;
+    primary_colour: string | null;
+    secondary_colour: string | null;
 }
 
 interface PositionOption {
@@ -115,7 +118,7 @@ const selectClass = 'h-9 w-full rounded-md border border-input bg-background px-
 
         <header>
             <div class="flex items-center gap-2">
-                <span class="rounded bg-muted px-2 py-1 font-mono text-sm text-muted-foreground">{{ team.acronym }}</span>
+                <TeamBadge :acronym="team.acronym" :primary-colour="team.primary_colour" :secondary-colour="team.secondary_colour" />
                 <h1 class="text-2xl font-semibold tracking-tight">Squad</h1>
             </div>
             <p class="mt-1 text-sm text-muted-foreground">

@@ -23,6 +23,12 @@ class StoreTeamRequest extends FormRequest
             'acronym' => ['required', 'string', 'size:3', 'alpha', 'uppercase', Rule::unique('teams', 'acronym')],
             'year_founded' => ['required', 'integer', 'min:1800', 'max:'.(int) date('Y')],
             'home_ground' => ['nullable', 'string', 'max:255'],
+            'city' => ['nullable', 'string', 'max:255'],
+            'country' => ['nullable', 'string', 'max:255'],
+            'manager' => ['nullable', 'string', 'max:255'],
+            'website' => ['nullable', 'url', 'max:255'],
+            'primary_colour' => ['nullable', 'string', 'regex:/^#[0-9A-F]{6}$/'],
+            'secondary_colour' => ['nullable', 'string', 'regex:/^#[0-9A-F]{6}$/'],
         ];
     }
 
@@ -33,11 +39,29 @@ class StoreTeamRequest extends FormRequest
         if ($this->has('acronym') && is_string($this->input('acronym'))) {
             $this->merge(['acronym' => strtoupper(trim($this->input('acronym')))]);
         }
+
+        // Kit colours arrive from <input type="color"> as lowercase hex; store one
+        // casing so two spellings of the same colour never both end up in the DB.
+        foreach (['primary_colour', 'secondary_colour'] as $colour) {
+            if (is_string($this->input($colour)) && $this->input($colour) !== '') {
+                $this->merge([$colour => strtoupper(trim($this->input($colour)))]);
+            }
+        }
+
+        // People type "example.com"; only a scheme makes that a valid URL, and
+        // rejecting it would be pedantry rather than validation.
+        $website = $this->input('website');
+        if (is_string($website) && trim($website) !== '' && ! preg_match('#^https?://#i', trim($website))) {
+            $this->merge(['website' => 'https://'.trim($website)]);
+        }
     }
 
     public function messages(): array
     {
         return [
+            'website.url' => 'The website must be a valid address, like https://example.com.',
+            'primary_colour.regex' => 'The kit colour must be a hex code, like #DA291C.',
+            'secondary_colour.regex' => 'The kit colour must be a hex code, like #DA291C.',
             'acronym.size' => 'The acronym must be exactly 3 letters.',
             'acronym.alpha' => 'The acronym can only contain letters.',
             'name.unique' => 'A team with that name already exists.',

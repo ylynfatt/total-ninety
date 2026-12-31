@@ -18,6 +18,12 @@ class Team extends Model
         'acronym',
         'home_ground',
         'year_founded',
+        'city',
+        'country',
+        'manager',
+        'website',
+        'primary_colour',
+        'secondary_colour',
     ];
 
     public function owner(): BelongsTo

@@ -2,14 +2,23 @@
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import Breadcrumbs from '@/components/Breadcrumbs.vue';
+import TeamBadge from '@/components/TeamBadge.vue';
 import { Button } from '@/components/ui/button';
 import { create, index, show } from '@/routes/teams';
 import type { BreadcrumbItem } from '@/types';
+
+function locationOf(team: { city: string | null; country: string | null }): string {
+    return [team.city, team.country].filter(Boolean).join(', ');
+}
 
 interface Team {
     id: number;
     name: string;
     acronym: string;
+    primary_colour: string | null;
+    secondary_colour: string | null;
+    city: string | null;
+    country: string | null;
     home_ground: string | null;
     year_founded: number;
     seasons_count: number;
@@ -66,12 +75,19 @@ const pageBreadcrumbs: BreadcrumbItem[] = [
                 <tbody class="divide-y">
                     <tr v-for="team in teams" :key="team.id" class="hover:bg-muted/30">
                         <td class="px-3 py-2">
-                            <span class="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">{{ team.acronym }}</span>
+                            <TeamBadge
+                                :acronym="team.acronym"
+                                :primary-colour="team.primary_colour"
+                                :secondary-colour="team.secondary_colour"
+                                size="sm"
+                            />
                         </td>
                         <td class="px-3 py-2">
                             <Link :href="show(team.id).url" class="font-medium hover:underline">
                                 {{ team.name }}
                             </Link>
+                            <!-- Second line rather than a sixth column: the table is already wide on mobile. -->
+                            <p v-if="locationOf(team)" class="text-xs text-muted-foreground">{{ locationOf(team) }}</p>
                         </td>
                         <td class="hidden px-3 py-2 text-muted-foreground md:table-cell">
                             {{ team.home_ground ?? '—' }}

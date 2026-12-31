@@ -22,7 +22,7 @@ class TeamsController extends Controller
             ->orderBy('name')
             ->withCount(['seasons' => fn ($query) => $query->whereHas('league', fn ($league) => $league
                 ->where('is_public', true)->orWhere('user_id', request()->user()?->id))])
-            ->get(['id', 'name', 'acronym', 'home_ground', 'year_founded']);
+            ->get(['id', 'name', 'acronym', 'home_ground', 'year_founded', 'city', 'country', 'primary_colour', 'secondary_colour']);
 
         return Inertia::render('Teams/Index', [
             'teams' => $teams,

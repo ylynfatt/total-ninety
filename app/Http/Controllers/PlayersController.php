@@ -27,7 +27,7 @@ class PlayersController extends Controller
         $this->authorize('update', $team);
 
         return Inertia::render('Teams/Players', [
-            'team' => $team->only(['id', 'name', 'acronym']),
+            'team' => $team->only(['id', 'name', 'acronym', 'primary_colour', 'secondary_colour']),
             'players' => $this->roster($team),
             'positions' => collect(PlayerPosition::cases())
                 ->map(fn (PlayerPosition $position): array => [
