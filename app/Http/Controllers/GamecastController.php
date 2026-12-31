@@ -173,11 +173,7 @@ class GamecastController extends Controller
 
     private function playerName(?Player $player): ?string
     {
-        if ($player === null) {
-            return null;
-        }
-
-        return trim("{$player->first_name} {$player->last_name}");
+        return $player?->full_name;
     }
 
     /**

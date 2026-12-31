@@ -40,9 +40,16 @@ class Team extends Model
         return $this->hasMany(Game::class, 'away_team_id');
     }
 
+    /**
+     * The squad, in the order a teamsheet reads: numbered players by shirt,
+     * then anyone still unnumbered, alphabetically.
+     */
     public function players(): HasMany
     {
-        return $this->hasMany(Player::class);
+        return $this->hasMany(Player::class)
+            ->orderByRaw('shirt_number is null')
+            ->orderBy('shirt_number')
+            ->orderBy('last_name');
     }
 
     public function seasons(): BelongsToMany

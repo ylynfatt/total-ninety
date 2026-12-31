@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreTeamRequest;
 use App\Http\Requests\UpdateTeamRequest;
+use App\Models\Player;
 use App\Models\Team;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -54,6 +55,12 @@ class TeamsController extends Controller
 
         return Inertia::render('Teams/Show', [
             'team' => $team,
+            'players' => $team->players()->get()->map(fn (Player $player): array => [
+                'id' => $player->id,
+                'full_name' => $player->full_name,
+                'shirt_number' => $player->shirt_number,
+                'position_label' => $player->position?->label(),
+            ])->all(),
             'can' => [
                 'update' => request()->user()?->can('update', $team) ?? false,
                 'delete' => (request()->user()?->can('delete', $team) ?? false)

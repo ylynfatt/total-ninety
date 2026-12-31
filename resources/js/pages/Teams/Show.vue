@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { show as leagueShow } from '@/routes/leagues';
 import { show as seasonShow } from '@/routes/seasons';
+import { index as squadIndex } from '@/routes/players';
 import { destroy, edit, index } from '@/routes/teams';
 import type { BreadcrumbItem } from '@/types';
 
@@ -21,6 +22,13 @@ interface SeasonEntry {
     league: LeagueSummary;
 }
 
+interface SquadMember {
+    id: number;
+    full_name: string;
+    shirt_number: number | null;
+    position_label: string | null;
+}
+
 interface Team {
     id: number;
     name: string;
@@ -32,6 +40,7 @@ interface Team {
 
 const props = defineProps<{
     team: Team;
+    players: SquadMember[];
     can: {
         update: boolean;
         delete: boolean;
@@ -70,11 +79,37 @@ function deleteTeam() {
             </div>
             <div class="flex gap-2">
                 <Button v-if="can.update" variant="outline" as-child>
+                    <Link :href="squadIndex(team.id).url">Manage squad</Link>
+                </Button>
+                <Button v-if="can.update" variant="outline" as-child>
                     <Link :href="edit(team.id).url">Edit</Link>
                 </Button>
                 <Button v-if="can.delete" variant="destructive" @click="deleteTeam">Delete</Button>
             </div>
         </header>
+
+        <Card>
+            <CardHeader>
+                <CardTitle class="text-base">Squad</CardTitle>
+                <CardDescription>
+                    {{ players.length }} player{{ players.length === 1 ? '' : 's' }}
+                    <span v-if="players.length === 0">— no squad yet, so match events can't be credited to anyone.</span>
+                </CardDescription>
+            </CardHeader>
+            <CardContent v-if="players.length > 0">
+                <ul class="divide-y rounded-md border">
+                    <li v-for="player in players" :key="player.id" class="flex items-center gap-3 px-3 py-2 text-sm">
+                        <span class="w-8 shrink-0 text-right font-mono tabular-nums text-muted-foreground">
+                            {{ player.shirt_number ?? '—' }}
+                        </span>
+                        <span class="truncate font-medium">{{ player.full_name }}</span>
+                        <span v-if="player.position_label" class="ml-auto shrink-0 text-xs text-muted-foreground">
+                            {{ player.position_label }}
+                        </span>
+                    </li>
+                </ul>
+            </CardContent>
+        </Card>
 
         <Card>
             <CardHeader>

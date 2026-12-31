@@ -146,3 +146,70 @@ describe('GamecastController show', function () {
             ->assertNotFound();
     });
 });
+
+describe('squad pickers', function () {
+    it('fills the event editor rosters from each team squad', function () {
+        $home = Team::factory()->create();
+        $away = Team::factory()->create();
+        Player::factory()->create(['team_id' => $home->id, 'first_name' => 'Ada', 'last_name' => 'Hegerberg', 'shirt_number' => 14]);
+        Player::factory()->create(['team_id' => $away->id, 'first_name' => 'Sam', 'last_name' => 'Kerr', 'shirt_number' => 20]);
+
+        [$league, $season, $stage, $game] = gamecastChain(['home_team_id' => $home->id, 'away_team_id' => $away->id]);
+
+        $this->actingAs($league->owner)
+            ->get(gamecastUrl($league, $season, $stage, $game))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('rosters.home.team_id', $home->id)
+                ->has('rosters.home.players', 1)
+                ->where('rosters.home.players.0.name', 'Ada Hegerberg')
+                ->where('rosters.home.players.0.shirt_number', 14)
+                ->where('rosters.away.players.0.name', 'Sam Kerr')
+                ->etc()
+            );
+    });
+
+    it('leaves the pickers empty for a team with no squad', function () {
+        $home = Team::factory()->create();
+        [$league, $season, $stage, $game] = gamecastChain(['home_team_id' => $home->id]);
+
+        $this->actingAs($league->owner)
+            ->get(gamecastUrl($league, $season, $stage, $game))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->has('rosters.home.players', 0)->etc());
+    });
+
+    it('credits a squad player on the match timeline', function () {
+        $home = Team::factory()->create();
+        $scorer = Player::factory()->create(['team_id' => $home->id, 'first_name' => 'Ada', 'last_name' => 'Hegerberg']);
+        $assister = Player::factory()->create(['team_id' => $home->id, 'first_name' => 'Caroline', 'last_name' => 'Graham Hansen']);
+
+        [$league, $season, $stage, $game] = gamecastChain([
+            'home_team_id' => $home->id,
+            'status' => GameStatus::Live,
+        ]);
+
+        $this->actingAs($league->owner)->post(
+            "/leagues/{$league->slug}/seasons/{$season->id}/stages/{$stage->id}/games/{$game->id}/events",
+            [
+                'type' => GameEventType::Goal->value,
+                'minute' => 23,
+                'team_id' => $home->id,
+                'player_id' => $scorer->id,
+                'assist_player_id' => $assister->id,
+            ],
+        )->assertRedirect()->assertSessionHasNoErrors();
+
+        $event = GameEvent::sole();
+        expect($event->player_id)->toBe($scorer->id);
+        expect($event->assist_player_id)->toBe($assister->id);
+
+        $this->get(gamecastUrl($league, $season, $stage, $game))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('events.0.player_name', 'Ada Hegerberg')
+                ->where('events.0.assist_player_name', 'Caroline Graham Hansen')
+                ->etc()
+            );
+    });
+});
