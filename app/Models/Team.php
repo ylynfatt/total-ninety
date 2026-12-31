@@ -2,15 +2,23 @@
 
 namespace App\Models;
 
+use App\Domain\Teams\TeamLogoStorage;
+use App\Observers\TeamObserver;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+#[ObservedBy(TeamObserver::class)]
 class Team extends Model
 {
     use HasFactory;
+
+    /** @var list<string> */
+    protected $appends = ['logo_url'];
 
     protected $fillable = [
         'user_id',
@@ -24,7 +32,13 @@ class Team extends Model
         'website',
         'primary_colour',
         'secondary_colour',
+        'logo',
     ];
+
+    protected function logoUrl(): Attribute
+    {
+        return Attribute::get(fn (): ?string => app(TeamLogoStorage::class)->url($this->logo));
+    }
 
     public function owner(): BelongsTo
     {

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Teams\TeamLogoStorage;
 use App\Http\Requests\StoreTeamRequest;
 use App\Http\Requests\UpdateTeamRequest;
 use App\Models\Player;
@@ -16,13 +17,15 @@ use Inertia\Response;
  */
 class TeamsController extends Controller
 {
+    public function __construct(private TeamLogoStorage $logos) {}
+
     public function index(): Response
     {
         $teams = Team::query()
             ->orderBy('name')
             ->withCount(['seasons' => fn ($query) => $query->whereHas('league', fn ($league) => $league
                 ->where('is_public', true)->orWhere('user_id', request()->user()?->id))])
-            ->get(['id', 'name', 'acronym', 'home_ground', 'year_founded', 'city', 'country', 'primary_colour', 'secondary_colour']);
+            ->get(['id', 'name', 'acronym', 'home_ground', 'year_founded', 'city', 'country', 'primary_colour', 'secondary_colour', 'logo']);
 
         return Inertia::render('Teams/Index', [
             'teams' => $teams,
@@ -38,7 +41,13 @@ class TeamsController extends Controller
 
     public function store(StoreTeamRequest $request): RedirectResponse
     {
-        $team = Team::create([...$request->validated(), 'user_id' => $request->user()->id]);
+        $attributes = $request->safe()->except(['logo']);
+
+        if ($request->hasFile('logo')) {
+            $attributes['logo'] = $this->logos->put($request->file('logo'));
+        }
+
+        $team = Team::create([...$attributes, 'user_id' => $request->user()->id]);
 
         return redirect()
             ->route('teams.show', $team)
@@ -80,7 +89,23 @@ class TeamsController extends Controller
 
     public function update(UpdateTeamRequest $request, Team $team): RedirectResponse
     {
-        $team->update($request->validated());
+        $attributes = $request->safe()->except(['logo', 'remove_logo']);
+
+        // A replaced or cleared badge is deleted only once the new value is
+        // known, so a failed upload can't leave the team with neither.
+        if ($request->boolean('remove_logo')) {
+            $attributes['logo'] = null;
+        } elseif ($request->hasFile('logo')) {
+            $attributes['logo'] = $this->logos->put($request->file('logo'));
+        }
+
+        $replaced = array_key_exists('logo', $attributes) ? $team->logo : null;
+
+        $team->update($attributes);
+
+        if ($replaced !== null && $replaced !== $team->logo) {
+            $this->logos->discard($replaced);
+        }
 
         return redirect()
             ->route('teams.show', $team)

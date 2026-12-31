@@ -6,9 +6,10 @@ const props = withDefaults(
         acronym: string;
         primaryColour?: string | null;
         secondaryColour?: string | null;
-        size?: 'sm' | 'md';
+        logoUrl?: string | null;
+        size?: 'sm' | 'md' | 'lg';
     }>(),
-    { primaryColour: null, secondaryColour: null, size: 'md' },
+    { primaryColour: null, secondaryColour: null, logoUrl: null, size: 'md' },
 );
 
 /** Ink options for the badge, dark first. */
@@ -61,11 +62,25 @@ const kitStyle = computed(() => {
     };
 });
 
-const sizeClass = computed(() => (props.size === 'sm' ? 'px-1.5 py-0.5 text-xs' : 'px-2 py-1 text-sm'));
+const sizeClass = computed(
+    () => ({ sm: 'px-1.5 py-0.5 text-xs', md: 'px-2 py-1 text-sm', lg: 'px-2.5 py-1.5 text-base' })[props.size],
+);
+
+/** A crest is square, so it gets a box rather than the acronym's pill padding. */
+const logoSizeClass = computed(() => ({ sm: 'size-6', md: 'size-8', lg: 'size-11' })[props.size]);
 </script>
 
 <template>
+    <!-- A crest speaks for the club better than three letters, so it wins when present. -->
+    <img
+        v-if="logoUrl"
+        :src="logoUrl"
+        :alt="`${acronym} crest`"
+        class="shrink-0 rounded object-contain"
+        :class="logoSizeClass"
+    />
     <span
+        v-else
         class="shrink-0 rounded font-mono"
         :class="[sizeClass, kitStyle ? 'font-medium' : 'bg-muted text-muted-foreground']"
         :style="kitStyle"

@@ -18,6 +18,7 @@ interface TeamSummary {
     acronym: string;
     primary_colour: string | null;
     secondary_colour: string | null;
+    logo_url: string | null;
 }
 
 interface PositionOption {
@@ -118,7 +119,12 @@ const selectClass = 'h-9 w-full rounded-md border border-input bg-background px-
 
         <header>
             <div class="flex items-center gap-2">
-                <TeamBadge :acronym="team.acronym" :primary-colour="team.primary_colour" :secondary-colour="team.secondary_colour" />
+                <TeamBadge
+                    :acronym="team.acronym"
+                    :primary-colour="team.primary_colour"
+                    :secondary-colour="team.secondary_colour"
+                    :logo-url="team.logo_url"
+                />
                 <h1 class="text-2xl font-semibold tracking-tight">Squad</h1>
             </div>
             <p class="mt-1 text-sm text-muted-foreground">

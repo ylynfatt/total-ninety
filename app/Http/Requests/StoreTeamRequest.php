@@ -29,6 +29,9 @@ class StoreTeamRequest extends FormRequest
             'website' => ['nullable', 'url', 'max:255'],
             'primary_colour' => ['nullable', 'string', 'regex:/^#[0-9A-F]{6}$/'],
             'secondary_colour' => ['nullable', 'string', 'regex:/^#[0-9A-F]{6}$/'],
+            // SVG is deliberately excluded: it can carry script, and these are
+            // served from the app's own origin.
+            'logo' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:1024', 'dimensions:max_width=1024,max_height=1024'],
         ];
     }
 
@@ -59,6 +62,10 @@ class StoreTeamRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'logo.image' => 'The logo must be an image.',
+            'logo.mimes' => 'The logo must be a PNG, JPEG or WebP file.',
+            'logo.max' => 'The logo must be 1 MB or smaller.',
+            'logo.dimensions' => 'The logo must be no larger than 1024×1024 pixels.',
             'website.url' => 'The website must be a valid address, like https://example.com.',
             'primary_colour.regex' => 'The kit colour must be a hex code, like #DA291C.',
             'secondary_colour.regex' => 'The kit colour must be a hex code, like #DA291C.',

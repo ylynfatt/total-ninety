@@ -36,6 +36,7 @@ interface Team {
     acronym: string;
     primary_colour: string | null;
     secondary_colour: string | null;
+    logo_url: string | null;
     home_ground: string | null;
     year_founded: number;
     city: string | null;
@@ -92,7 +93,13 @@ function deleteTeam() {
         <header class="flex flex-wrap items-start justify-between gap-3">
             <div>
                 <div class="flex items-center gap-2">
-                    <TeamBadge :acronym="team.acronym" :primary-colour="team.primary_colour" :secondary-colour="team.secondary_colour" />
+                    <TeamBadge
+                        :acronym="team.acronym"
+                        :primary-colour="team.primary_colour"
+                        :secondary-colour="team.secondary_colour"
+                        :logo-url="team.logo_url"
+                        size="lg"
+                    />
                     <h1 class="text-2xl font-semibold tracking-tight">{{ team.name }}</h1>
                 </div>
                 <p class="mt-1 text-sm text-muted-foreground">

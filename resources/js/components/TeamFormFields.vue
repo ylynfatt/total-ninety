@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed, ref } from 'vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,15 +16,62 @@ export interface TeamFormValues {
     website: string;
     primary_colour: string | null;
     secondary_colour: string | null;
+    logo: File | null;
+    remove_logo?: boolean;
 }
 
 /**
  * Shared by the add and edit pages so the two forms can't drift apart. The
  * Inertia form object is reactive, so binding straight to it is safe.
  */
-const props = defineProps<{
-    form: TeamFormValues & { errors: Partial<Record<keyof TeamFormValues, string>> };
-}>();
+const props = withDefaults(
+    defineProps<{
+        form: TeamFormValues & { errors: Partial<Record<keyof TeamFormValues, string>> };
+        /** The crest already on file, so editing can show it before anything new is picked. */
+        currentLogoUrl?: string | null;
+    }>(),
+    { currentLogoUrl: null },
+);
+
+const logoInput = ref<HTMLInputElement | null>(null);
+const pickedLogoUrl = ref<string | null>(null);
+
+/** Preview the new pick if there is one, else whatever is already stored. */
+const logoPreview = computed(() => pickedLogoUrl.value ?? (props.form.remove_logo ? null : props.currentLogoUrl));
+
+function pickLogo(event: Event) {
+    const file = (event.target as HTMLInputElement).files?.[0] ?? null;
+
+    if (pickedLogoUrl.value) {
+        URL.revokeObjectURL(pickedLogoUrl.value);
+    }
+
+    props.form.logo = file;
+    pickedLogoUrl.value = file ? URL.createObjectURL(file) : null;
+
+    // Picking a replacement overrides a pending removal.
+    if (file && props.form.remove_logo !== undefined) {
+        props.form.remove_logo = false;
+    }
+}
+
+function clearLogo() {
+    if (pickedLogoUrl.value) {
+        URL.revokeObjectURL(pickedLogoUrl.value);
+        pickedLogoUrl.value = null;
+    }
+
+    props.form.logo = null;
+
+    if (logoInput.value) {
+        logoInput.value.value = '';
+    }
+
+    // On the edit form this also marks the stored crest for removal.
+    if (props.form.remove_logo !== undefined) {
+        props.form.remove_logo = true;
+    }
+}
 
 /** A colour input has no empty state of its own, so a club with no kit colour on file starts from a neutral. */
 const FALLBACK_SWATCH = '#1F2937';
@@ -88,6 +136,36 @@ function setColour(field: 'primary_colour' | 'secondary_colour', value: string) 
                 <InputError :message="form.errors.website" />
             </div>
         </div>
+
+        <fieldset class="grid gap-3">
+            <legend class="text-sm font-medium">Logo (optional)</legend>
+            <p class="-mt-1 text-xs text-muted-foreground">PNG, JPEG or WebP · up to 1 MB and 1024×1024. Shown in place of the acronym badge.</p>
+
+            <div class="flex items-center gap-3">
+                <div
+                    class="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-md border border-dashed border-input bg-muted/30"
+                >
+                    <img v-if="logoPreview" :src="logoPreview" alt="Logo preview" class="size-full object-contain" />
+                    <span v-else class="text-[10px] text-muted-foreground">None</span>
+                </div>
+
+                <div class="flex flex-col gap-2">
+                    <input
+                        id="logo"
+                        ref="logoInput"
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        class="block text-sm text-muted-foreground file:mr-3 file:rounded-md file:border file:border-input file:bg-background file:px-3 file:py-1.5 file:text-sm file:text-foreground hover:file:bg-muted"
+                        @change="pickLogo"
+                    />
+                    <Button v-if="logoPreview" type="button" size="sm" variant="ghost" class="self-start" @click="clearLogo">
+                        Remove logo
+                    </Button>
+                </div>
+            </div>
+
+            <InputError :message="form.errors.logo" />
+        </fieldset>
 
         <fieldset class="grid gap-3">
             <legend class="text-sm font-medium">Kit colours (optional)</legend>
