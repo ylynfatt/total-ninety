@@ -114,6 +114,7 @@
       through a prefers-color-scheme query, and follows a manual switch too.
     */
     color-scheme: light;
+    --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%236b7280' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
 
     --background: hsl(80 20% 97%);
     --foreground: hsl(165 35% 11%);
@@ -156,6 +157,7 @@
 
 .dark {
     color-scheme: dark;
+    --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%239ca3af' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
 
     --background: hsl(170 28% 6%);
     --foreground: hsl(120 18% 92%);
@@ -196,11 +198,18 @@
 }
 
 /*
-  Native select. `px-3` left the dropdown arrow all but touching the border,
-  since the arrow is drawn inside the right padding; `pr-8` gives it room.
+  Native select. The arrow a browser draws itself is positioned against the
+  border edge and ignores padding, so no amount of padding-right moves it off
+  the edge. The only way to place it is to drop the native one and paint our
+  own, which is what the background image is: a chevron inset from the right,
+  themed through --select-arrow so it follows light and dark.
 */
 @utility select-field {
-    @apply h-9 w-full rounded-md border border-input bg-background pl-3 pr-8 text-sm shadow-sm;
+    @apply h-9 w-full appearance-none rounded-md border border-input bg-background pl-3 pr-9 text-sm shadow-sm;
+    background-image: var(--select-arrow);
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    background-size: 0.875rem;
 }
 
 /*
