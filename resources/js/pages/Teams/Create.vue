@@ -2,10 +2,8 @@
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import Breadcrumbs from '@/components/Breadcrumbs.vue';
-import InputError from '@/components/InputError.vue';
+import TeamFormFields from '@/components/TeamFormFields.vue';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { create, index, store } from '@/routes/teams';
 import type { BreadcrumbItem } from '@/types';
 
@@ -14,6 +12,12 @@ const form = useForm({
     acronym: '',
     year_founded: new Date().getFullYear(),
     home_ground: '',
+    city: '',
+    country: '',
+    manager: '',
+    website: '',
+    primary_colour: null as string | null,
+    secondary_colour: null as string | null,
 });
 
 const pageBreadcrumbs = computed<BreadcrumbItem[]>(() => [
@@ -40,46 +44,7 @@ function submit() {
         </header>
 
         <form class="flex flex-col gap-5" @submit.prevent="submit">
-            <div class="grid gap-2">
-                <Label for="name">Name</Label>
-                <Input id="name" v-model="form.name" required autofocus placeholder="Manchester United" />
-                <InputError :message="form.errors.name" />
-            </div>
-
-            <div class="grid grid-cols-1 gap-5 sm:grid-cols-3">
-                <div class="grid gap-2 sm:col-span-1">
-                    <Label for="acronym">Acronym</Label>
-                    <Input
-                        id="acronym"
-                        v-model="form.acronym"
-                        required
-                        maxlength="3"
-                        class="font-mono uppercase"
-                        placeholder="MUN"
-                    />
-                    <p class="text-xs text-muted-foreground">3 letters · auto-uppercased</p>
-                    <InputError :message="form.errors.acronym" />
-                </div>
-
-                <div class="grid gap-2 sm:col-span-2">
-                    <Label for="year_founded">Year founded</Label>
-                    <Input
-                        id="year_founded"
-                        type="number"
-                        min="1800"
-                        :max="new Date().getFullYear()"
-                        v-model="form.year_founded"
-                        required
-                    />
-                    <InputError :message="form.errors.year_founded" />
-                </div>
-            </div>
-
-            <div class="grid gap-2">
-                <Label for="home_ground">Home ground (optional)</Label>
-                <Input id="home_ground" v-model="form.home_ground" placeholder="Old Trafford" />
-                <InputError :message="form.errors.home_ground" />
-            </div>
+            <TeamFormFields :form="form" />
 
             <div class="flex items-center gap-3">
                 <Button type="submit" :disabled="form.processing">Add team</Button>

@@ -26,4 +26,20 @@ class TeamFactory extends Factory
             'home_ground' => fake()->word().' Stadium',
         ];
     }
+
+    /**
+     * A club with its optional profile filled in, for tests that care about
+     * how the details render rather than that they are nullable.
+     */
+    public function withProfile(): static
+    {
+        return $this->state(fn (): array => [
+            'city' => fake()->city(),
+            'country' => fake()->country(),
+            'manager' => fake()->name(),
+            'website' => 'https://'.fake()->domainName(),
+            'primary_colour' => strtoupper(fake()->hexColor()),
+            'secondary_colour' => strtoupper(fake()->hexColor()),
+        ]);
+    }
 }

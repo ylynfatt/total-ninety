@@ -2,6 +2,7 @@
 import { Head, Link, router } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import Breadcrumbs from '@/components/Breadcrumbs.vue';
+import TeamBadge from '@/components/TeamBadge.vue';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { show as leagueShow } from '@/routes/leagues';
@@ -33,8 +34,14 @@ interface Team {
     id: number;
     name: string;
     acronym: string;
+    primary_colour: string | null;
+    secondary_colour: string | null;
     home_ground: string | null;
     year_founded: number;
+    city: string | null;
+    country: string | null;
+    manager: string | null;
+    website: string | null;
     seasons: SeasonEntry[];
 }
 
@@ -46,6 +53,21 @@ const props = defineProps<{
         delete: boolean;
     };
 }>();
+
+const location = computed(() => [props.team.city, props.team.country].filter(Boolean).join(', '));
+
+/** Shown next to the link so it reads as the club's site, not a bare URL. */
+const websiteHost = computed(() => {
+    if (!props.team.website) {
+        return null;
+    }
+
+    try {
+        return new URL(props.team.website).host.replace(/^www\./, '');
+    } catch {
+        return props.team.website;
+    }
+});
 
 const pageBreadcrumbs = computed<BreadcrumbItem[]>(() => [
     { title: 'Teams', href: index().url },
@@ -70,11 +92,28 @@ function deleteTeam() {
         <header class="flex flex-wrap items-start justify-between gap-3">
             <div>
                 <div class="flex items-center gap-2">
-                    <span class="rounded bg-muted px-2 py-1 font-mono text-sm text-muted-foreground">{{ team.acronym }}</span>
+                    <TeamBadge :acronym="team.acronym" :primary-colour="team.primary_colour" :secondary-colour="team.secondary_colour" />
                     <h1 class="text-2xl font-semibold tracking-tight">{{ team.name }}</h1>
                 </div>
                 <p class="mt-1 text-sm text-muted-foreground">
-                    Founded {{ team.year_founded }}<span v-if="team.home_ground"> · {{ team.home_ground }}</span>
+                    Founded {{ team.year_founded }}<span v-if="team.home_ground"> · {{ team.home_ground }}</span><span
+                        v-if="location"
+                    >
+                        · {{ location }}</span
+                    >
+                </p>
+                <p v-if="team.manager || websiteHost" class="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+                    <span v-if="team.manager">Managed by {{ team.manager }}</span>
+                    <span v-if="team.manager && websiteHost" aria-hidden="true">·</span>
+                    <a
+                        v-if="websiteHost"
+                        :href="team.website!"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="underline underline-offset-4 hover:text-foreground"
+                    >
+                        {{ websiteHost }}
+                    </a>
                 </p>
             </div>
             <div class="flex gap-2">
