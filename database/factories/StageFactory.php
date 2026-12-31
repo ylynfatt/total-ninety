@@ -48,6 +48,11 @@ class StageFactory extends Factory
         return $this->state(['format' => StageFormat::SingleElimination]);
     }
 
+    public function doubleElimination(): self
+    {
+        return $this->state(['format' => StageFormat::DoubleElimination]);
+    }
+
     public function conference(): self
     {
         return $this->state(['format' => StageFormat::Conference]);

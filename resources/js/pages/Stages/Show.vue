@@ -130,6 +130,12 @@ interface Seeding {
     slots: SeedingSlot[];
 }
 
+interface BracketSection {
+    bracket: string | null;
+    label: string | null;
+    rounds: BracketRound[];
+}
+
 interface BracketRound {
     round: number;
     label: string;
@@ -153,7 +159,7 @@ const props = defineProps<{
     stage: Stage;
     standings: Standings;
     bestPlaced: BestPlaced | null;
-    bracket: BracketRound[] | null;
+    bracket: BracketSection[] | null;
     seeding: Seeding | null;
     can: {
         update: boolean;
@@ -419,7 +425,7 @@ function deleteGroup(group: Group) {
                 <CardDescription>Winners advance automatically as games reach full time. Tap a tie to open its gamecast.</CardDescription>
             </CardHeader>
             <CardContent>
-                <Bracket :rounds="bracket" :route-args="{ league: league.slug, season: season.id, stage: stage.id }" />
+                <Bracket :sections="bracket" :route-args="{ league: league.slug, season: season.id, stage: stage.id }" />
             </CardContent>
         </Card>
 

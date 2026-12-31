@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\GenerateFixtures;
+use App\Enums\BracketType;
 use App\Enums\StageFormat;
 use App\Models\Game;
 use App\Models\Group;
@@ -59,11 +60,24 @@ describe('GenerateFixtures action', function () {
             ->toThrow(DomainException::class, 'no teams to generate fixtures from');
     });
 
-    it('refuses to generate for a format the registry does not support yet', function () {
+    it('persists the bracket coordinate for a DoubleElimination stage', function () {
         [$season, $stage] = seasonWithTeams(4, StageFormat::DoubleElimination);
 
-        expect(fn () => app(GenerateFixtures::class)->execute($stage))
-            ->toThrow(DomainException::class, 'No fixture generator');
+        $games = app(GenerateFixtures::class)->execute($stage);
+
+        expect($games)->toHaveCount(6);
+        expect($stage->games()->whereNull('bracket')->count())->toBe(0);
+        expect($stage->games()->where('bracket', BracketType::Winners->value)->count())->toBe(3);
+        expect($stage->games()->where('bracket', BracketType::Losers->value)->count())->toBe(2);
+        expect($stage->games()->where('bracket', BracketType::GrandFinal->value)->count())->toBe(1);
+    });
+
+    it('leaves the bracket coordinate null for a single-bracket knockout', function () {
+        [$season, $stage] = seasonWithTeams(4, StageFormat::SingleElimination);
+
+        app(GenerateFixtures::class)->execute($stage);
+
+        expect($stage->games()->whereNotNull('bracket')->count())->toBe(0);
     });
 
     it('persists grouped games with group_id stamped per group for a GroupStage', function () {

@@ -125,7 +125,7 @@ it('resolves a tied knockout score and advances the explicitly selected team', f
         ->and($final->fresh()->home_team_id)->toBe($game->away_team_id);
 
     $this->get(route('stages.show', [$league, $season, $stage]))
-        ->assertInertia(fn ($page) => $page->where('bracket.0.games.0.winner', 'away'));
+        ->assertInertia(fn ($page) => $page->where('bracket.0.rounds.0.games.0.winner', 'away'));
 });
 
 it('requires a winning side for final knockout draws and rejects a winner on decisive scores', function (): void {

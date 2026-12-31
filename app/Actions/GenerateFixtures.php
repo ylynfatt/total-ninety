@@ -19,9 +19,10 @@ use Illuminate\Support\Facades\DB;
  * transaction so partial failures don't leave half a fixture list
  * behind.
  *
- * Today this only handles ungrouped formats (round-robin single and
- * double) — teams come from the parent season. Grouped formats
- * (GroupStage, Conference) land in Phase 3c.
+ * Generators return plain pair arrays; this action writes them as games,
+ * carrying across whichever of the optional coordinates each format sets:
+ * group_id for grouped formats, and round / bracket_position / bracket for
+ * bracket formats.
  *
  * Idempotency: if the stage already has games, the action throws
  * DomainException. The caller is responsible for clearing existing
@@ -62,6 +63,7 @@ class GenerateFixtures
             'away_team_id' => $pair['away_team_id'] ?? null,
             'round' => $pair['round'] ?? null,
             'bracket_position' => $pair['bracket_position'] ?? null,
+            'bracket' => $pair['bracket'] ?? null,
         ])));
     }
 }

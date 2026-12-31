@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\BracketType;
 use App\Enums\GameEventType;
 use App\Enums\GameStatus;
 use App\Observers\GameObserver;
@@ -28,6 +29,7 @@ class Game extends Model
         'away_team_id',
         'round',
         'bracket_position',
+        'bracket',
         'match_date',
         'location',
         'status',
@@ -44,6 +46,7 @@ class Game extends Model
             'clock_started_at' => 'datetime',
             'round' => 'integer',
             'bracket_position' => 'integer',
+            'bracket' => BracketType::class,
         ];
     }
 

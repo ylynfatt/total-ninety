@@ -239,13 +239,15 @@ describe('StagesController show — bracket prop', function () {
         $this->get("/leagues/{$league->slug}/seasons/{$season->id}/stages/{$stage->id}")
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->has('bracket', 3) // QF, SF, F
-                ->where('bracket.0.label', 'Quarterfinals')
-                ->has('bracket.0.games', 4)
-                ->where('bracket.1.label', 'Semifinals')
-                ->has('bracket.1.games', 2)
-                ->where('bracket.2.label', 'Final')
-                ->has('bracket.2.games', 1)
+                ->has('bracket', 1) // one unlabelled section
+                ->where('bracket.0.label', null)
+                ->has('bracket.0.rounds', 3) // QF, SF, F
+                ->where('bracket.0.rounds.0.label', 'Quarterfinals')
+                ->has('bracket.0.rounds.0.games', 4)
+                ->where('bracket.0.rounds.1.label', 'Semifinals')
+                ->has('bracket.0.rounds.1.games', 2)
+                ->where('bracket.0.rounds.2.label', 'Final')
+                ->has('bracket.0.rounds.2.games', 1)
             );
     });
 
@@ -262,7 +264,7 @@ describe('StagesController show — bracket prop', function () {
         $this->get("/leagues/{$league->slug}/seasons/{$season->id}/stages/{$stage->id}")
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->where('bracket.0.games.0.winner', 'home')
+                ->where('bracket.0.rounds.0.games.0.winner', 'home')
             );
     });
 });
