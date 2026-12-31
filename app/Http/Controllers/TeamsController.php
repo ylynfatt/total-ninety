@@ -60,7 +60,11 @@ class TeamsController extends Controller
             'seasons' => fn ($query) => $query->whereHas('league', fn ($league) => $league
                 ->where('is_public', true)->orWhere('user_id', request()->user()?->id))->select(['seasons.id', 'league_id', 'seasons.name']),
             'seasons.league:id,name,slug',
+            'owner:id,name',
         ]);
+
+        // Only an administrator who could act on it is told who holds a team.
+        $canClaim = request()->user()?->can('claim', $team) ?? false;
 
         return Inertia::render('Teams/Show', [
             'team' => $team,
@@ -70,7 +74,9 @@ class TeamsController extends Controller
                 'shirt_number' => $player->shirt_number,
                 'position_label' => $player->position?->label(),
             ])->all(),
+            'owner_name' => $canClaim ? $team->owner?->name : null,
             'can' => [
+                'claim' => $canClaim,
                 'update' => request()->user()?->can('update', $team) ?? false,
                 'delete' => (request()->user()?->can('delete', $team) ?? false)
                     && ! $team->seasons()->exists() && ! $team->homeGames()->exists() && ! $team->awayGames()->exists(),
@@ -110,6 +116,22 @@ class TeamsController extends Controller
         return redirect()
             ->route('teams.show', $team)
             ->with('status', "Team \"{$team->name}\" updated.");
+    }
+
+    /**
+     * Hand an unowned or abandoned team to the administrator asking for it,
+     * so there is someone who can edit it and a record of who took it.
+     */
+    public function claim(Team $team): RedirectResponse
+    {
+        $this->authorize('claim', $team);
+
+        $previousOwner = $team->owner?->name;
+        $team->update(['user_id' => request()->user()->id]);
+
+        return back()->with('status', $previousOwner === null
+            ? "You now own \"{$team->name}\"."
+            : "You took \"{$team->name}\" over from {$previousOwner}.");
     }
 
     public function destroy(Team $team): RedirectResponse

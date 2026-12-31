@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { show as leagueShow } from '@/routes/leagues';
 import { show as seasonShow } from '@/routes/seasons';
 import { index as squadIndex } from '@/routes/players';
-import { destroy, edit, index } from '@/routes/teams';
+import { claim, destroy, edit, index } from '@/routes/teams';
 import type { BreadcrumbItem } from '@/types';
 
 interface LeagueSummary {
@@ -49,11 +49,26 @@ interface Team {
 const props = defineProps<{
     team: Team;
     players: SquadMember[];
+    /** Only sent to someone who could take the team over. */
+    owner_name: string | null;
     can: {
+        claim: boolean;
         update: boolean;
         delete: boolean;
     };
 }>();
+
+function claimTeam() {
+    const warning = props.owner_name
+        ? `Take "${props.team.name}" over from ${props.owner_name}? They will no longer be able to edit it.`
+        : `Take ownership of "${props.team.name}"? Nobody owns it, so nobody can currently edit it.`;
+
+    if (!confirm(warning)) {
+        return;
+    }
+
+    router.post(claim(props.team.id).url, {}, { preserveScroll: true });
+}
 
 const location = computed(() => [props.team.city, props.team.country].filter(Boolean).join(', '));
 
@@ -124,6 +139,9 @@ function deleteTeam() {
                 </p>
             </div>
             <div class="flex gap-2">
+                <Button v-if="can.claim" variant="outline" @click="claimTeam">
+                    {{ owner_name ? 'Take ownership' : 'Claim team' }}
+                </Button>
                 <Button v-if="can.update" variant="outline" as-child>
                     <Link :href="squadIndex(team.id).url">Manage squad</Link>
                 </Button>
