@@ -9,6 +9,7 @@ use App\Models\League;
 use App\Models\Player;
 use App\Models\Season;
 use App\Models\Stage;
+use App\Models\Team;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -33,6 +34,10 @@ class GamecastController extends Controller
         $game->load([
             'homeTeam:id,name,acronym',
             'awayTeam:id,name,acronym',
+            // Squads for the event pickers, eager-loaded with everything else
+            // so building the rosters costs no extra queries.
+            'homeTeam.players:id,team_id,first_name,last_name,shirt_number',
+            'awayTeam.players:id,team_id,first_name,last_name,shirt_number',
             'result',
             'events.team:id,acronym',
             'events.player:id,first_name,last_name',
@@ -86,23 +91,22 @@ class GamecastController extends Controller
      */
     private function rosters(Game $game): array
     {
-        $shape = fn (?int $teamId): array => [
-            'team_id' => $teamId,
-            'players' => $teamId === null ? [] : Player::query()
-                ->where('team_id', $teamId)
-                ->orderBy('last_name')
-                ->get(['id', 'first_name', 'last_name', 'shirt_number'])
+        // Team::players() already reads in teamsheet order, so the pickers
+        // match the squad page instead of sorting by surname of their own.
+        $shape = fn (?Team $team): array => [
+            'team_id' => $team?->id,
+            'players' => $team === null ? [] : $team->players
                 ->map(fn (Player $player): array => [
                     'id' => $player->id,
-                    'name' => $this->playerName($player),
+                    'name' => $player->full_name,
                     'shirt_number' => $player->shirt_number,
                 ])
                 ->all(),
         ];
 
         return [
-            'home' => $shape($game->home_team_id),
-            'away' => $shape($game->away_team_id),
+            'home' => $shape($game->homeTeam),
+            'away' => $shape($game->awayTeam),
         ];
     }
 

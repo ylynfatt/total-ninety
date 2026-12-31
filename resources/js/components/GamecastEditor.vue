@@ -38,6 +38,8 @@ interface EditableEvent {
     assist_player_id: number | null;
     secondary_player_id: number | null;
     player_name: string | null;
+    assist_player_name: string | null;
+    secondary_player_name: string | null;
     description: string | null;
 }
 
@@ -231,9 +233,27 @@ function isLifecycle(event: EditableEvent): boolean {
     return lifecycleTypes.includes(event.type);
 }
 
+/**
+ * Built in script rather than the template: a trailing space inside a
+ * `<template v-if>` is stripped at compile time, which rendered "#20Jorginho".
+ */
+function playerLabel(player: Player): string {
+    return player.shirt_number ? `#${player.shirt_number} ${player.name}` : player.name;
+}
+
+/** The other player an event involves, worded as the timeline words it. */
+function partnerSummary(event: EditableEvent): string {
+    if (event.type === 'substitution' && event.secondary_player_name) {
+        return ` → ${event.secondary_player_name}`;
+    }
+
+    return event.assist_player_name ? ` (assist: ${event.assist_player_name})` : '';
+}
+
 function eventSummary(event: EditableEvent): string {
     const minute = event.minute === null ? '' : event.stoppage ? `${event.minute}+${event.stoppage}' ` : `${event.minute}' `;
-    const who = [event.team_acronym, event.player_name].filter(Boolean).join(' · ');
+    const player = event.player_name ? `${event.player_name}${partnerSummary(event)}` : null;
+    const who = [event.team_acronym, player].filter(Boolean).join(' · ');
 
     return `${minute}${event.type_label}${who ? ` — ${who}` : ''}`;
 }
@@ -352,7 +372,7 @@ function eventSummary(event: EditableEvent): string {
                     >
                         <option :value="null">—</option>
                         <option v-for="player in selectedRoster" :key="player.id" :value="player.id">
-                            <template v-if="player.shirt_number">#{{ player.shirt_number }} </template>{{ player.name }}
+                            {{ playerLabel(player) }}
                         </option>
                     </select>
                 </div>
@@ -367,7 +387,7 @@ function eventSummary(event: EditableEvent): string {
                     :disabled="selectedRoster.length === 0"
                 >
                     <option :value="null">—</option>
-                    <option v-for="player in selectedRoster" :key="player.id" :value="player.id">{{ player.name }}</option>
+                    <option v-for="player in selectedRoster" :key="player.id" :value="player.id">{{ playerLabel(player) }}</option>
                 </select>
             </div>
 
@@ -380,7 +400,7 @@ function eventSummary(event: EditableEvent): string {
                     :disabled="selectedRoster.length === 0"
                 >
                     <option :value="null">—</option>
-                    <option v-for="player in selectedRoster" :key="player.id" :value="player.id">{{ player.name }}</option>
+                    <option v-for="player in selectedRoster" :key="player.id" :value="player.id">{{ playerLabel(player) }}</option>
                 </select>
             </div>
 

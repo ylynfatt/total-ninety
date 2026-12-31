@@ -10,6 +10,7 @@ use App\Models\Result;
 use App\Models\Season;
 use App\Models\Stage;
 use App\Models\Team;
+use Illuminate\Support\Facades\DB;
 
 function gamecastChain(array $gameAttributes = []): array
 {
@@ -212,4 +213,43 @@ describe('squad pickers', function () {
                 ->etc()
             );
     });
+});
+
+it('offers the pickers a squad in teamsheet order, matching the squad page', function () {
+    $home = Team::factory()->create();
+    // Created out of order on purpose: surname order would put Abbott first.
+    Player::factory()->create(['team_id' => $home->id, 'first_name' => 'Nine', 'last_name' => 'Zulu', 'shirt_number' => 9]);
+    Player::factory()->create(['team_id' => $home->id, 'first_name' => 'Spare', 'last_name' => 'Abbott', 'shirt_number' => null]);
+    Player::factory()->create(['team_id' => $home->id, 'first_name' => 'One', 'last_name' => 'Keeper', 'shirt_number' => 1]);
+
+    [$league, $season, $stage, $game] = gamecastChain(['home_team_id' => $home->id]);
+
+    $this->actingAs($league->owner)
+        ->get(gamecastUrl($league, $season, $stage, $game))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('rosters.home.players.0.shirt_number', 1)
+            ->where('rosters.home.players.1.shirt_number', 9)
+            ->where('rosters.home.players.2.shirt_number', null)
+            ->where('rosters.home.players.2.name', 'Spare Abbott')
+            ->etc()
+        );
+});
+
+it('builds both squads without a query per player', function () {
+    $home = Team::factory()->create();
+    $away = Team::factory()->create();
+    Player::factory()->count(11)->create(['team_id' => $home->id]);
+    Player::factory()->count(11)->create(['team_id' => $away->id]);
+
+    [$league, $season, $stage, $game] = gamecastChain(['home_team_id' => $home->id, 'away_team_id' => $away->id]);
+
+    DB::enableQueryLog();
+    $this->actingAs($league->owner)->get(gamecastUrl($league, $season, $stage, $game))->assertOk();
+    $queries = count(DB::getQueryLog());
+    DB::disableQueryLog();
+
+    // Eager loading keeps this flat; a lazy relation would add one per team
+    // and the count would climb with squad size.
+    expect($queries)->toBeLessThan(25);
 });
