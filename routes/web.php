@@ -6,6 +6,7 @@ use App\Http\Controllers\GameControlController;
 use App\Http\Controllers\GameFixturesController;
 use App\Http\Controllers\GroupsController;
 use App\Http\Controllers\LeaguesController;
+use App\Http\Controllers\PlayersController;
 use App\Http\Controllers\ScoreboardController;
 use App\Http\Controllers\SeasonsController;
 use App\Http\Controllers\StagesController;
@@ -173,6 +174,15 @@ Route::middleware('auth')->group(function () {
     Route::put('teams/{team}', [TeamsController::class, 'update'])->name('teams.update');
     Route::patch('teams/{team}', [TeamsController::class, 'update']);
     Route::delete('teams/{team}', [TeamsController::class, 'destroy'])->name('teams.destroy');
+});
+
+// Squad management for a team. scopeBindings keeps a player's URL honest, so
+// /teams/1/players/9 404s when player 9 belongs to another team.
+Route::middleware('auth')->scopeBindings()->group(function () {
+    Route::get('teams/{team}/players', [PlayersController::class, 'index'])->name('players.index');
+    Route::post('teams/{team}/players', [PlayersController::class, 'store'])->name('players.store');
+    Route::put('teams/{team}/players/{player}', [PlayersController::class, 'update'])->name('players.update');
+    Route::delete('teams/{team}/players/{player}', [PlayersController::class, 'destroy'])->name('players.destroy');
 });
 
 require __DIR__.'/settings.php';
