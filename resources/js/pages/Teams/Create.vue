@@ -18,6 +18,7 @@ const form = useForm({
     website: '',
     primary_colour: null as string | null,
     secondary_colour: null as string | null,
+    logo: null as File | null,
 });
 
 const pageBreadcrumbs = computed<BreadcrumbItem[]>(() => [

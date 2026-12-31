@@ -55,6 +55,7 @@ Create the database tables and build the frontend:
 
 ```sh
 php artisan migrate --no-interaction
+php artisan storage:link --no-interaction
 npm run build
 ```
 
@@ -84,7 +85,8 @@ The PHP tests use an in-memory SQLite database. Finish the frontend build before
 
 ## Configuration notes
 
-- Supported formats include single and double round-robin, group stages, single elimination, and conferences. Double elimination is not currently supported.
+- Supported formats include single and double round-robin, group stages, single elimination, double elimination, and conferences.
 - Fixture scheduling reserves a **120-minute** window for each team and venue. Change `schedule_window_minutes` in `config/games.php` to adjust it.
-- Multi-server deployments need a shared cache store so the scheduling lock coordinates edits across instances.
-- When updating an existing installation, run `composer install`, `npm ci`, `php artisan migrate --no-interaction`, and `npm run build`. Existing teams without an owner remain read-only until ownership is assigned.
+- Team logos are written to the disk named by `TEAM_LOGO_DISK` in `config/teams.php`, which defaults to the local `public` disk and needs `php artisan storage:link`.
+- Multi-server deployments need a shared cache store so the scheduling lock coordinates edits across instances, and must move team logos off the local disk: set `TEAM_LOGO_DISK=s3` and install `league/flysystem-aws-s3-v3`. On a local disk one web server cannot serve another's uploads, and an ephemeral filesystem discards them on deploy.
+- When updating an existing installation, run `composer install`, `npm ci`, `php artisan migrate --no-interaction`, `php artisan storage:link --no-interaction`, and `npm run build`. Existing teams without an owner remain read-only until ownership is assigned.

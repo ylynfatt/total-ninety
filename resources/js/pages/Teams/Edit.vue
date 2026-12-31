@@ -19,6 +19,7 @@ interface Team {
     website: string | null;
     primary_colour: string | null;
     secondary_colour: string | null;
+    logo_url: string | null;
 }
 
 const props = defineProps<{
@@ -36,6 +37,8 @@ const form = useForm({
     website: props.team.website ?? '',
     primary_colour: props.team.primary_colour,
     secondary_colour: props.team.secondary_colour,
+    logo: null as File | null,
+    remove_logo: false,
 });
 
 const pageBreadcrumbs = computed<BreadcrumbItem[]>(() => [
@@ -45,7 +48,11 @@ const pageBreadcrumbs = computed<BreadcrumbItem[]>(() => [
 ]);
 
 function submit() {
-    form.put(update(props.team.id).url);
+    // A multipart body can't be sent over PUT, so the update is posted with
+    // the method spoofed — the route is unchanged.
+    form
+        .transform((data) => ({ ...data, _method: 'put' }))
+        .post(update(props.team.id).url, { forceFormData: true });
 }
 </script>
 
@@ -60,7 +67,7 @@ function submit() {
         </header>
 
         <form class="flex flex-col gap-5" @submit.prevent="submit">
-            <TeamFormFields :form="form" />
+            <TeamFormFields :form="form" :current-logo-url="team.logo_url" />
 
             <div class="flex items-center gap-3">
                 <Button type="submit" :disabled="form.processing">Save changes</Button>

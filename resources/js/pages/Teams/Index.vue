@@ -17,6 +17,7 @@ interface Team {
     acronym: string;
     primary_colour: string | null;
     secondary_colour: string | null;
+    logo_url: string | null;
     city: string | null;
     country: string | null;
     home_ground: string | null;
@@ -79,6 +80,7 @@ const pageBreadcrumbs: BreadcrumbItem[] = [
                                 :acronym="team.acronym"
                                 :primary-colour="team.primary_colour"
                                 :secondary-colour="team.secondary_colour"
+                                :logo-url="team.logo_url"
                                 size="sm"
                             />
                         </td>
