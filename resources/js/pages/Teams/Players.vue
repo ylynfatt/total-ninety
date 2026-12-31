@@ -108,7 +108,6 @@ function removePlayer(player: Player) {
     router.delete(destroy([props.team.id, player.id]).url, { preserveScroll: true });
 }
 
-const selectClass = 'h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-sm';
 </script>
 
 <template>
@@ -160,7 +159,7 @@ const selectClass = 'h-9 w-full rounded-md border border-input bg-background px-
                         </div>
                         <div class="grid gap-2">
                             <Label for="position">Position</Label>
-                            <select id="position" v-model="addForm.position" :class="selectClass">
+                            <select id="position" v-model="addForm.position" class="select-field">
                                 <option :value="null">—</option>
                                 <option v-for="option in positions" :key="option.value" :value="option.value">{{ option.label }}</option>
                             </select>
@@ -212,7 +211,7 @@ const selectClass = 'h-9 w-full rounded-md border border-input bg-background px-
                                 </div>
                                 <div class="grid gap-1.5">
                                     <Label :for="`edit-position-${player.id}`" class="text-xs">Position</Label>
-                                    <select :id="`edit-position-${player.id}`" v-model="editForm.position" :class="selectClass">
+                                    <select :id="`edit-position-${player.id}`" v-model="editForm.position" class="select-field">
                                         <option :value="null">—</option>
                                         <option v-for="option in positions" :key="option.value" :value="option.value">{{ option.label }}</option>
                                     </select>
