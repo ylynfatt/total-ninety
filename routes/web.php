@@ -176,6 +176,10 @@ Route::middleware('auth')->group(function () {
     Route::delete('teams/{team}', [TeamsController::class, 'destroy'])->name('teams.destroy');
 });
 
+// Taking ownership of a team. Guarded by TeamPolicy::claim, so only an
+// administrator gets through; editing still requires being the owner.
+Route::middleware('auth')->post('teams/{team}/claim', [TeamsController::class, 'claim'])->name('teams.claim');
+
 // Squad management for a team. scopeBindings keeps a player's URL honest, so
 // /teams/1/players/9 404s when player 9 belongs to another team.
 Route::middleware('auth')->scopeBindings()->group(function () {

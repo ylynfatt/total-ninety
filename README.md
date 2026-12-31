@@ -87,6 +87,8 @@ The PHP tests use an in-memory SQLite database. Finish the frontend build before
 
 - Supported formats include single and double round-robin, group stages, single elimination, double elimination, and conferences.
 - Fixture scheduling reserves a **120-minute** window for each team and venue. Change `schedule_window_minutes` in `config/games.php` to adjust it.
+- Teams belong to whoever created them, and only that person can edit them, manage their squad or delete them. A team with no owner — anything created before ownership existed, or by a since-removed account — can be taken over by an administrator from the team's page. Administrators are not given a standing edit right: they claim a team first, so the change of owner is on the record.
+- Grant administrator access with `php artisan user:admin you@example.com`, and remove it with `--revoke`. The flag is not mass-assignable and has no web route, so this command is the only way to set it.
 - Team logos are written to the disk named by `TEAM_LOGO_DISK` in `config/teams.php`, which defaults to the local `public` disk and needs `php artisan storage:link`.
 - Multi-server deployments need a shared cache store so the scheduling lock coordinates edits across instances, and must move team logos off the local disk: set `TEAM_LOGO_DISK=s3` and install `league/flysystem-aws-s3-v3`. On a local disk one web server cannot serve another's uploads, and an ephemeral filesystem discards them on deploy.
 - When updating an existing installation, run `composer install`, `npm ci`, `php artisan migrate --no-interaction`, `php artisan storage:link --no-interaction`, and `npm run build`. Existing teams without an owner remain read-only until ownership is assigned.
