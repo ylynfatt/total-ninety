@@ -105,6 +105,16 @@
   is the broadcast red used for in-progress indicators.
 */
 :root {
+    /*
+      Without this the browser paints its own controls — the date picker and
+      its calendar icon, scrollbars, select menus, number spinners — in the
+      light scheme whatever the page looks like, so the calendar icon came out
+      near-black on the dark field. Theme switching is a `dark` class on the
+      root element, so the scheme is declared with the tokens rather than
+      through a prefers-color-scheme query, and follows a manual switch too.
+    */
+    color-scheme: light;
+
     --background: hsl(80 20% 97%);
     --foreground: hsl(165 35% 11%);
     --card: hsl(0 0% 100%);
@@ -145,6 +155,8 @@
 }
 
 .dark {
+    color-scheme: dark;
+
     --background: hsl(170 28% 6%);
     --foreground: hsl(120 18% 92%);
     --card: hsl(168 24% 9%);
@@ -181,6 +193,14 @@
     --sidebar-border: hsl(165 24% 10%);
     --sidebar-ring: hsl(74 85% 58%);
     --sidebar: hsl(172 34% 4.5%);
+}
+
+/*
+  Native select. `px-3` left the dropdown arrow all but touching the border,
+  since the arrow is drawn inside the right padding; `pr-8` gives it room.
+*/
+@utility select-field {
+    @apply h-9 w-full rounded-md border border-input bg-background pl-3 pr-8 text-sm shadow-sm;
 }
 
 /*

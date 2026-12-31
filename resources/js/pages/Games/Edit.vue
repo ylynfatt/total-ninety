@@ -199,7 +199,7 @@ function clearResult() {
                     </div>
                     <div v-if="stage.format === 'single_elimination' && Number(resultForm.home_team_score) === Number(resultForm.away_team_score)" class="grid gap-2">
                         <Label for="winner_side">Winning side after tie-break</Label>
-                        <select id="winner_side" v-model="resultForm.winner_side" class="h-9 w-full rounded-md border bg-background px-3 text-sm">
+                        <select id="winner_side" v-model="resultForm.winner_side" class="select-field">
                             <option :value="null">Choose the winning team</option>
                             <option value="home">{{ game.home_team?.name ?? 'Home' }}</option>
                             <option value="away">{{ game.away_team?.name ?? 'Away' }}</option>

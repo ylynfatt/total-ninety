@@ -333,7 +333,7 @@ function eventSummary(event: EditableEvent): string {
                     <select
                         id="event-type"
                         v-model="eventForm.type"
-                        class="h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-sm"
+                        class="select-field"
                     >
                         <option v-for="option in eventTypes" :key="option.value" :value="option.value">{{ option.label }}</option>
                     </select>
@@ -354,7 +354,7 @@ function eventSummary(event: EditableEvent): string {
                     <select
                         id="event-team"
                         v-model.number="eventForm.team_id"
-                        class="h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-sm"
+                        class="select-field"
                     >
                         <option :value="null">—</option>
                         <option v-if="homeTeam" :value="homeTeam.id">{{ homeTeam.name }}</option>
@@ -367,7 +367,7 @@ function eventSummary(event: EditableEvent): string {
                     <select
                         id="event-player"
                         v-model.number="eventForm.player_id"
-                        class="h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-sm"
+                        class="select-field"
                         :disabled="selectedRoster.length === 0"
                     >
                         <option :value="null">—</option>
@@ -383,7 +383,7 @@ function eventSummary(event: EditableEvent): string {
                 <select
                     id="event-assist"
                     v-model.number="eventForm.assist_player_id"
-                    class="h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-sm"
+                    class="select-field"
                     :disabled="selectedRoster.length === 0"
                 >
                     <option :value="null">—</option>
@@ -396,7 +396,7 @@ function eventSummary(event: EditableEvent): string {
                 <select
                     id="event-on"
                     v-model.number="eventForm.secondary_player_id"
-                    class="h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-sm"
+                    class="select-field"
                     :disabled="selectedRoster.length === 0"
                 >
                     <option :value="null">—</option>
